@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RealDash CAN XML for the fuel level Arduino (second connection: RealDash CAN, USB serial, 115200) -->
+<RealDashCAN version="2">
+  <frames>
+    <frame id="3200">
+      <value targetId="170" offset="0" length="2" conversion="V/10"></value>  <!-- BODY ELECTRONICS: Fuel Level % (targetId 170, realdash.net/manuals/targetid.php) -->
+      <value name="Fuel sender ohms" offset="2" length="2" conversion="V/10"></value>
+      <value name="Fuel sender raw ADC" offset="4" length="2"></value>
+    </frame>
+  </frames>
+</RealDashCAN>
