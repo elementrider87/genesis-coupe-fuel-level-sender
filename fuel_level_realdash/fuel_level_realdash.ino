@@ -1,16 +1,19 @@
-// Fuel level and turn signals -> RealDash (RealDash CAN protocol 0x44 over USB serial, 115200 baud)
+// Fuel level, turn signals and headlights -> RealDash (RealDash CAN protocol 0x44 over USB serial, 115200 baud)
 // Board: Arduino Nano Every (Arduino IDE board name: "Arduino Nano Every")
 // Car: 2010 Hyundai Genesis Coupe (BK1). Any resistive sender works if you change OHM_FULL / OHM_EMPTY.
 // Fuel wiring: 5V -- 470 ohm resistor -- A0. Fuel signal wire -> A0. Fuel ground wire -> GND.
 // Turn signal wiring (optional): left wire -- 33k resistor -- A1, and A1 -- 10k resistor -- GND.
 //                                right wire -- 33k resistor -- A2, and A2 -- 10k resistor -- GND.
+// Headlight wiring (optional): high beam wire -- 33k resistor -- A3, and A3 -- 10k resistor -- GND.
+//                              lights-on wire -- 33k resistor -- A6, and A6 -- 10k resistor -- GND.
+//                              The lights-on wire is live with the parking lights or the headlights.
 //         The factory cluster must be unplugged. Never connect 12 V straight to any Arduino pin.
 //
 // Frame 3200, ten times a second: bytes 0-1 fuel % x10 (holds the last good level if the fuel wire fails),
-//   bytes 2-3 sender ohms x10 (6500 = wire open), bytes 4-5 raw ADC.
+//   bytes 2-3 sender ohms x10 (6500 = wire open), bytes 4-5 raw ADC, byte 6 lights on (0 or 1), byte 7 unused.
 // Frame 3201, ten times a second and as soon as a lamp changes:
-//   byte 0 lamps (bit 0 = left lit, bit 1 = right lit), byte 1 fuel wire (bit 0 = open, bit 1 = shorted to ground),
-//   bytes 2-3 unsmoothed sender ohms x10, byte 4 left lit (0 or 1), byte 5 right lit (0 or 1), byte 6 unused,
+//   byte 0 lamps (bit 0 = left, bit 1 = right, bit 2 = high beam, bit 3 = lights on), byte 1 fuel wire (bit 0 = open, bit 1 = shorted to ground),
+//   bytes 2-3 unsmoothed sender ohms x10, byte 4 left lit (0 or 1), byte 5 right lit (0 or 1), byte 6 high beam (0 or 1),
 //   byte 7 format version.
 
 const float R_PULL   = 470.0;  // your resistor: type in what your meter reads from 5V to A0
@@ -21,14 +24,15 @@ const float SMOOTH = 0.02;     // slosh filter, applied ten times a second (abou
 const float OHM_OPEN = 1000.0; // above this the fuel wire is treated as disconnected
 const float OHM_SHORT = 3.0;   // below this the fuel wire is treated as shorted to ground
 
-// Turn signals, as raw ADC counts behind the 33k / 10k resistors
+// Turn signals and headlights, as raw ADC counts behind the 33k / 10k resistors
 const int LAMP_ON  = 350;      // about 7.4 V on the car's wire
 const int LAMP_OFF = 200;      // about 4.2 V on the car's wire
 const unsigned long LAMP_MS = 15;  // a change must last this long to count
 const uint8_t FORMAT_VERSION = 1;
 
 struct Lamp { uint8_t pin; bool fitted; bool lit; unsigned long since; };
-Lamp lamps[2] = { {A1, false, false, 0}, {A2, false, false, 0} };
+enum { LEFT, RIGHT, HIGH_BEAM, LIGHTS_ON, LAMP_COUNT };
+Lamp lamps[LAMP_COUNT] = { {A1, false, false, 0}, {A2, false, false, 0}, {A3, false, false, 0}, {A6, false, false, 0} };
 
 float filtOhm = -1;
 float goodPct = 0;
@@ -51,7 +55,7 @@ int readLamp(uint8_t pin) {
 }
 
 // With the pull-up on, a pin with its 10k resistor stays low and an empty pin goes to 5 V.
-// Empty pins are ignored, so the arrows stay off if the turn signals are not wired.
+// Empty pins are ignored, so a symbol stays off if its wire is not connected.
 bool lampFitted(uint8_t pin) {
   pinMode(pin, INPUT_PULLUP);
   delay(20);
@@ -82,25 +86,27 @@ void sendFrame(uint32_t id, const uint8_t *d) {
 
 void sendStatus(float rawOhm) {
   uint16_t o10 = (rawOhm < 6500.0f ? rawOhm : 6500.0f) * 10;
-  uint8_t lampBits = (lamps[0].lit ? 1 : 0) | (lamps[1].lit ? 2 : 0);
+  uint8_t lampBits = 0;
+  for (int i = 0; i < LAMP_COUNT; i++) if (lamps[i].lit) lampBits |= 1 << i;
   uint8_t wireBits = (rawOhm > OHM_OPEN ? 1 : 0) | (rawOhm < OHM_SHORT ? 2 : 0);
   uint8_t d[8] = { lampBits, wireBits, (uint8_t)o10, (uint8_t)(o10 >> 8),
-                   (uint8_t)(lamps[0].lit ? 1 : 0), (uint8_t)(lamps[1].lit ? 1 : 0), 0, FORMAT_VERSION };
+                   (uint8_t)(lamps[LEFT].lit ? 1 : 0), (uint8_t)(lamps[RIGHT].lit ? 1 : 0),
+                   (uint8_t)(lamps[HIGH_BEAM].lit ? 1 : 0), FORMAT_VERSION };
   sendFrame(3201, d);
 }
 
 void setup() {
   Serial.begin(115200);
   analogReference(DEFAULT);
-  for (int i = 0; i < 2; i++) lamps[i].fitted = lampFitted(lamps[i].pin);
+  for (int i = 0; i < LAMP_COUNT; i++) lamps[i].fitted = lampFitted(lamps[i].pin);
 }
 
 void loop() {
   static unsigned long last = 0;
   static float ohm = 9999;
 
-  bool changed = updateLamp(lamps[0]);
-  changed = updateLamp(lamps[1]) || changed;
+  bool changed = false;
+  for (int i = 0; i < LAMP_COUNT; i++) if (updateLamp(lamps[i])) changed = true;
   if (changed) sendStatus(ohm);
 
   if (millis() - last < SEND_MS) return;
@@ -117,7 +123,8 @@ void loop() {
   }
   uint16_t p10 = goodPct * 10, o10 = (filtOhm < 6500.0f ? filtOhm : 6500.0f) * 10;
   uint8_t d[8] = { (uint8_t)p10, (uint8_t)(p10 >> 8), (uint8_t)o10, (uint8_t)(o10 >> 8),
-                   (uint8_t)lastAdc, (uint8_t)(lastAdc >> 8), 0, 0 };
+                   (uint8_t)lastAdc, (uint8_t)(lastAdc >> 8),
+                   (uint8_t)(lamps[LIGHTS_ON].lit ? 1 : 0), 0 };
   sendFrame(3200, d);
   sendStatus(ohm);
 }

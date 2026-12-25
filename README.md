@@ -1,10 +1,10 @@
-# Fuel level and turn signals on a RealDash screen with an Arduino (2010 Hyundai Genesis Coupe)
+# Fuel level, turn signals and headlights on a RealDash screen with an Arduino (2010 Hyundai Genesis Coupe)
 
-A small Arduino reads the factory fuel sender and sends the fuel level to a RealDash screen over USB. It can also read the left and right turn signals for arrows on the screen. It does not touch the engine computer. It is meant for a car where the factory gauge cluster is being removed.
+A small Arduino reads the factory fuel sender and sends the fuel level to a RealDash screen over USB. It can also read the left and right turn signals, the high beams and a lights-on wire for symbols on the screen. It does not touch the engine computer. It is meant for a car where the factory gauge cluster is being removed.
 
 The same guide with a wiring diagram, plus notes for other dashes, is at [gencoupeswaps.com](https://gencoupeswaps.com/guides/fuel-system#fuel-level).
 
-**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version adds turn signals, a slower slosh filter and a fuel wire check. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The turn signal pins come from the 2010 shop manual and have not been checked on a car. The full setup, driving with RealDash showing the level and arrows, has not been confirmed yet.
+**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version adds turn signals, headlights, a slower slosh filter and a fuel wire check. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The turn signal and headlight pins and wire colors come from the 2010 factory wiring diagrams and have not been checked on a car. The full setup, driving with RealDash showing the level and symbols, has not been confirmed yet.
 
 ## What to buy
 
@@ -13,7 +13,7 @@ The same guide with a wiring diagram, plus notes for other dashes, is at [gencou
 | Arduino Nano Every **with headers** (ABX00033) | Pins come already fitted. ABX00028 is the same board without pins, so you would solder them on. |
 | Arduino Nano Screw Terminal Adapter (ASX00037) | The Nano plugs in and the car wires go under screws. |
 | 470 ohm resistor, 1/4 watt, 1% | One needed, for fuel. |
-| 33k ohm and 10k ohm resistors, 1/4 watt | Two of each, only for the turn signals. |
+| 33k ohm and 10k ohm resistors, 1/4 watt | One of each for every light you add: two for the turn signals, two for the headlights. |
 | Micro-USB **data** cable | Goes from the Arduino to the screen. Charge-only cables will not work. |
 | Wire, heat-shrink, zip ties, foam tape | For the car wires and mounting. |
 
@@ -24,11 +24,11 @@ You also need a multimeter, a computer for loading the program, and an Android s
 - **The factory cluster must stay unplugged.** It cannot share the fuel wire with the Arduino.
 - Unplugging it also removes the odometer and the airbag, ABS, brake and other warning lights. On a car still using the factory engine computer, check that the car runs without the cluster first.
 - Turn the key off and disconnect the battery negative before unplugging the cluster or joining wires.
-- Never connect 12 V straight to any Arduino terminal. The turn signal wires carry 12 V or more and must go through the resistors shown below.
+- Never connect 12 V straight to any Arduino terminal. The turn signal and headlight wires carry 12 V or more and must go through the resistors shown below.
 
 ## Fuel wires
 
-Behind the gauge cluster are two plugs. Use **Connector B, the 20-pin plug on the radio side** (behind the tachometer). The other plug, on the door side, has 18 pins and is only used for the left turn signal.
+Behind the gauge cluster are two plugs. Use **Connector B, the 20-pin plug on the radio side** (behind the tachometer). The other plug, on the door side, is listed as 18-pin in the shop manual but has 16 slots. It is only used for the left turn signal.
 
 | Cluster plug B | Wire color | What it is | Arduino terminal |
 | --- | --- | --- | --- |
@@ -57,10 +57,10 @@ These pins come from the 2010 shop manual and were checked on one 2010 car. A 20
 
 ## Turn signal wires (optional)
 
-| Signal | Cluster plug | Arduino terminal |
-| --- | --- | --- |
-| Left | Connector A, the 18-pin plug on the door side, pin 2 | A1 |
-| Right | Connector B, the 20-pin plug on the radio side, pin 6 (next to the white fuel wire) | A2 |
+| Signal | Cluster plug | Wire color | Arduino terminal |
+| --- | --- | --- | --- |
+| Left | Connector A, the door-side plug, pin 2 | Green | A1 |
+| Right | Connector B, the 20-pin plug on the radio side, pin 6 (next to the white fuel wire) | Brown | A2 |
 
 Each wire needs two resistors to bring 12 V down to about 3 V:
 
@@ -78,7 +78,7 @@ Right wire, plug B pin 6 ---[ 33k ]---+--- Arduino A2
                                       +--- Arduino GND
 ```
 
-These pins come from the 2010 shop manual, which does not list the wire colors. Find them by pin number and with a meter. The 2013 wiring diagram shows no turn signal wires at the cluster, because that car sends them over its data line. This method does not work at a 2013 cluster plug.
+The pins are in the 2010 shop manual, and the colors come from the 2010 factory wiring diagrams. The diagrams name the two plugs the other way round, so go by the side of the car. The 2013 wiring diagram shows no turn signal wires at the cluster, because that car sends them over its data line. This method does not work at a 2013 cluster plug.
 
 ### Check the turn signals with a meter before connecting
 
@@ -91,6 +91,35 @@ Only probe the two pins listed. Plug A also has constant 12 V, and plug B has ai
 5. Reconnect the battery and turn on the hazard lights. A1 and A2 should pulse to about 3 V. If either goes over 5 V, do not plug in the USB cable.
 
 If you leave A1 and A2 empty, the program ignores them and the arrows stay off.
+
+## Headlight wires (optional)
+
+Both wires are in **Connector B, the 20-pin plug on the radio side**.
+
+| Signal | Pin | Wire color | Arduino terminal |
+| --- | --- | --- | --- |
+| High beam | 20 | Red with black stripe | A3 |
+| Lights on | 3 | Pink | A6 |
+
+Each wire uses the same two resistors as a turn signal: 33k from the car wire to the Arduino terminal, and 10k from that terminal to GND.
+
+There is no wire at the cluster for the low beams alone. The lights-on wire has 12 V with the parking lights or the headlights on, so the low beam symbol also lights with only the parking lights on. It can stay lit with the high beams.
+
+These pins and colors come from the 2010 factory wiring diagrams. They have not been checked on a car, and they are only for the 2010 plug.
+
+### Check the headlight wires with a meter before connecting
+
+Do not touch pins 9 and 10 (airbag warning light) with the meter.
+
+1. With the cluster unplugged, the battery connected and the key on, put the meter's black lead on bare metal.
+2. Pin 3 should read 0 V with the lights off and about 12 V with the parking lights or headlights on.
+3. Pin 20 should read about 12 V with the high beams on and 0 V with them off.
+4. If the car has daytime running lights, check pin 20 again with the engine running and the headlights off. They share this wire, so it may show some voltage. The program counts anything above about 7.4 V as on.
+5. If a wire does not read as described, do not connect it.
+6. Disconnect the battery and wire the resistors, with the USB cable unplugged.
+7. Reconnect the battery and turn on the lights. A3 and A6 should each read about 3 V when lit. If either goes over 5 V, do not plug in the USB cable.
+
+If you leave A3 or A6 empty, that symbol stays off.
 
 ## Voltage and ohms at each fuel level
 
@@ -135,6 +164,7 @@ Menu names can vary a little between RealDash versions.
 5. Pick `fuel_level_realdash.xml` as the channel description file. Leave any existing engine connection as it is.
 6. Set a gauge's input to **Body Electronics: Fuel Level**.
 7. For the arrows, use **Body Electronics: Turn Signal Left** and **Turn Signal Right**. They switch on and off with the car's own flasher, so do not add a blink effect.
+8. For the headlights, use **Body Electronics: High Beam** and **Low Beam**. Each is 0 when off and 1 when on.
 
 If the gauge stays blank, look for a DTR option in the connection and turn it on. The Arduino only sends data when DTR is on.
 
