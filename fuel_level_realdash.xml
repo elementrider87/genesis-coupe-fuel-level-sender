@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RealDash CAN XML for the fuel level Arduino (second connection: RealDash CAN, USB serial, 115200) -->
+<!-- RealDash CAN XML for the fuel level and turn signal Arduino (second connection: RealDash CAN, USB serial, 115200) -->
 <RealDashCAN version="2">
   <frames>
     <frame id="3200">
       <value targetId="170" offset="0" length="2" conversion="V/10"></value>  <!-- BODY ELECTRONICS: Fuel Level % (targetId 170, realdash.net/manuals/targetid.php) -->
       <value name="Fuel sender ohms" offset="2" length="2" conversion="V/10"></value>
       <value name="Fuel sender raw ADC" offset="4" length="2"></value>
+    </frame>
+    <frame id="3201" timeout="1000">
+      <value name="Fuel wire fault" offset="1" length="1"></value>  <!-- 0 = good, 1 = open, 2 = shorted to ground -->
+      <value targetId="160" offset="4" length="1"></value>  <!-- BODY ELECTRONICS: Turn Signal Left -->
+      <value targetId="161" offset="5" length="1"></value>  <!-- BODY ELECTRONICS: Turn Signal Right -->
     </frame>
   </frames>
 </RealDashCAN>
