@@ -4,7 +4,7 @@ A small Arduino reads the factory fuel sender and sends the fuel level to a Real
 
 The same guide with a wiring diagram, plus notes for other dashes, is at [gencoupeswaps.com](https://gencoupeswaps.com/guides/fuel-system#fuel-level).
 
-**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version has a slower slosh filter. It compiles and was checked in a computer simulation, but it has not been loaded onto a board yet. The plug, wire colors and quarter-tank reading were checked on a 2010 car. The full setup, driving with RealDash showing the level, has not been confirmed yet.
+**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version has a slower slosh filter. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The plug, wire colors and quarter-tank reading were checked on a 2010 car. The full setup, driving with RealDash showing the level, has not been confirmed yet.
 
 ## What to buy
 
