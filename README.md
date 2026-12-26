@@ -1,10 +1,10 @@
-# Fuel level, turn signals and headlights on a RealDash screen with an Arduino (2010 Hyundai Genesis Coupe)
+# Fuel level, turn signals, headlights and dimmer wheel on a RealDash screen with an Arduino (2010 Hyundai Genesis Coupe)
 
-A small Arduino reads the factory fuel sender and sends the fuel level to a RealDash screen over USB. It can also read the left and right turn signals, the high beams and a lights-on wire for symbols on the screen. It does not touch the engine computer. It is meant for a car where the factory gauge cluster is being removed.
+A small Arduino reads the factory fuel sender and sends the fuel level to a RealDash screen over USB. It can also read the left and right turn signals, the high beams and a lights-on wire for symbols on the screen, and the factory dimmer wheel. It does not touch the engine computer. It is meant for a car where the factory gauge cluster is being removed.
 
 The same guide with a wiring diagram, plus notes for other dashes, is at [gencoupeswaps.com](https://gencoupeswaps.com/guides/fuel-system#fuel-level).
 
-**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version adds turn signals, headlights, a slower slosh filter and a fuel wire check. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The turn signal and headlight pins and wire colors come from the 2010 factory wiring diagrams and have not been checked on a car. The full setup, driving with RealDash showing the level and symbols, has not been confirmed yet.
+**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version adds turn signals, headlights, the dimmer wheel, a slower slosh filter and a fuel wire check. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The turn signal, headlight and dimmer pins and wire colors come from the 2010 factory wiring diagrams and have not been checked on a car. The full setup, driving with RealDash showing the level and symbols, has not been confirmed yet.
 
 ## What to buy
 
@@ -13,7 +13,7 @@ The same guide with a wiring diagram, plus notes for other dashes, is at [gencou
 | Arduino Nano Every **with headers** (ABX00033) | Pins come already fitted. ABX00028 is the same board without pins, so you would solder them on. |
 | Arduino Nano Screw Terminal Adapter (ASX00037) | The Nano plugs in and the car wires go under screws. |
 | 470 ohm resistor, 1/4 watt, 1% | One needed, for fuel. |
-| 33k ohm and 10k ohm resistors, 1/4 watt | One of each for every light you add: two for the turn signals, two for the headlights. |
+| 33k ohm and 10k ohm resistors, 1/4 watt | One of each for every light you add: two for the turn signals, two for the headlights. The dimmer wheel needs one of each too. |
 | Micro-USB **data** cable | Goes from the Arduino to the screen. Charge-only cables will not work. |
 | Wire, heat-shrink, zip ties, foam tape | For the car wires and mounting. |
 
@@ -24,7 +24,7 @@ You also need a multimeter, a computer for loading the program, and an Android s
 - **The factory cluster must stay unplugged.** It cannot share the fuel wire with the Arduino.
 - Unplugging it also removes the odometer and the airbag, ABS, brake and other warning lights. On a car still using the factory engine computer, check that the car runs without the cluster first.
 - Turn the key off and disconnect the battery negative before unplugging the cluster or joining wires.
-- Never connect 12 V straight to any Arduino terminal. The turn signal and headlight wires carry 12 V or more and must go through the resistors shown below.
+- Never connect 12 V straight to any Arduino terminal. The turn signal, headlight and dimmer wires can carry 12 V or more and must go through the resistors shown below.
 
 ## Fuel wires
 
@@ -120,6 +120,27 @@ Do not touch pins 9 and 10 (airbag warning light) with the meter.
 7. Reconnect the battery and turn on the lights. A3 and A6 should each read about 3 V when lit. If either goes over 5 V, do not plug in the USB cable.
 
 If you leave A3 or A6 empty, that symbol stays off.
+
+## Dimmer wheel wire (optional)
+
+This reads the factory dash dimmer wheel. For now it only reports the wire's voltage. RealDash does not dim by itself from this file.
+
+| Signal | Pin | Wire color | Arduino terminal |
+| --- | --- | --- | --- |
+| Dimmer wheel | Connector B, the 20-pin plug on the radio side, pin 2 (next to the pink lights-on wire) | Gray | A7 |
+
+It uses the same two resistors: 33k from the car wire to A7, and 10k from A7 to GND.
+
+The wheel controls the ground side of the dash lights, so the wire should read near 0 V at full bright and more as it dims. This comes from the 2010 factory wiring diagram and has not been measured on a car. The wire only means something with the parking lights or headlights on, so wire the lights-on wire (pin 3) as well.
+
+### Check the dimmer wire with a meter before connecting
+
+1. With the cluster unplugged and the parking lights on, put the meter's black lead on bare metal and the red lead on pin 2.
+2. Roll the wheel from full bright to full dim. The voltage should change. If it does not, do not connect it.
+3. Disconnect the battery and wire the resistors, with the USB cable unplugged.
+4. Reconnect the battery, turn on the parking lights and roll the wheel again. If A7 goes over 5 V, do not plug in the USB cable.
+
+In RealDash, **Dimmer wire volts** (under ECU Specific) shows the voltage on the car's wire. **Dimmer wire ripple** stays small if the voltage is steady and is large if the wheel pulses it. If you leave A7 empty, **Dimmer wire fitted** shows 0.
 
 ## Voltage and ohms at each fuel level
 

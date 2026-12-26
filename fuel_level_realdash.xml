@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- RealDash CAN XML for the fuel level, turn signal and headlight Arduino (second connection: RealDash CAN, USB serial, 115200) -->
+<!-- RealDash CAN XML for the fuel level, turn signal, headlight and dimmer Arduino (second connection: RealDash CAN, USB serial, 115200) -->
 <RealDashCAN version="2">
   <frames>
     <frame id="3200">
@@ -13,6 +13,11 @@
       <value targetId="160" offset="4" length="1"></value>  <!-- BODY ELECTRONICS: Turn Signal Left -->
       <value targetId="161" offset="5" length="1"></value>  <!-- BODY ELECTRONICS: Turn Signal Right -->
       <value targetId="157" offset="6" length="1"></value>  <!-- BODY ELECTRONICS: High Beam -->
+    </frame>
+    <frame id="3202">
+      <value name="Dimmer wire volts" offset="2" length="2" conversion="V/100"></value>
+      <value name="Dimmer wire ripple" offset="4" length="2"></value>  <!-- small = steady voltage, large = pulsed -->
+      <value name="Dimmer wire fitted" offset="6" length="1"></value>
     </frame>
   </frames>
 </RealDashCAN>

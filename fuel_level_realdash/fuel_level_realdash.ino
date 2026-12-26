@@ -1,4 +1,4 @@
-// Fuel level, turn signals and headlights -> RealDash (RealDash CAN protocol 0x44 over USB serial, 115200 baud)
+// Fuel level, turn signals, headlights and dimmer wheel -> RealDash (RealDash CAN protocol 0x44 over USB serial, 115200 baud)
 // Board: Arduino Nano Every (Arduino IDE board name: "Arduino Nano Every")
 // Car: 2010 Hyundai Genesis Coupe (BK1). Any resistive sender works if you change OHM_FULL / OHM_EMPTY.
 // Fuel wiring: 5V -- 470 ohm resistor -- A0. Fuel signal wire -> A0. Fuel ground wire -> GND.
@@ -7,6 +7,9 @@
 // Headlight wiring (optional): high beam wire -- 33k resistor -- A3, and A3 -- 10k resistor -- GND.
 //                              lights-on wire -- 33k resistor -- A6, and A6 -- 10k resistor -- GND.
 //                              The lights-on wire is live with the parking lights or the headlights.
+// Dimmer wheel wiring (optional): dimmer wire -- 33k resistor -- A7, and A7 -- 10k resistor -- GND.
+//                              The wheel controls the ground side of the dash lights, so this wire should read near 0 V
+//                              at full bright and more as it dims. It means nothing while the lights are off.
 //         The factory cluster must be unplugged. Never connect 12 V straight to any Arduino pin.
 //
 // Frame 3200, ten times a second: bytes 0-1 fuel % x10 (holds the last good level if the fuel wire fails),
@@ -14,6 +17,10 @@
 // Frame 3201, ten times a second and as soon as a lamp changes:
 //   byte 0 lamps (bit 0 = left, bit 1 = right, bit 2 = high beam, bit 3 = lights on), byte 1 fuel wire (bit 0 = open, bit 1 = shorted to ground),
 //   bytes 2-3 unsmoothed sender ohms x10, byte 4 left lit (0 or 1), byte 5 right lit (0 or 1), byte 6 high beam (0 or 1),
+//   byte 7 format version.
+// Frame 3202, ten times a second: the dimmer wire, averaged over the last tenth of a second.
+//   bytes 0-1 average reading x10 (0 to 10230), bytes 2-3 volts on the car's wire x100 (approximate),
+//   bytes 4-5 highest minus lowest single reading (0 to 1023: small = steady voltage, large = pulsed), byte 6 wire fitted (0 or 1),
 //   byte 7 format version.
 
 const float R_PULL   = 470.0;  // your resistor: type in what your meter reads from 5V to A0
@@ -33,6 +40,14 @@ const uint8_t FORMAT_VERSION = 1;
 struct Lamp { uint8_t pin; bool fitted; bool lit; unsigned long since; };
 enum { LEFT, RIGHT, HIGH_BEAM, LIGHTS_ON, LAMP_COUNT };
 Lamp lamps[LAMP_COUNT] = { {A1, false, false, 0}, {A2, false, false, 0}, {A3, false, false, 0}, {A6, false, false, 0} };
+
+// Dimmer wheel. Only the plain reading is sent: the screen decides what counts as bright and dim.
+const uint8_t DIM_PIN = A7;
+const float DIM_VOLTS = 5.0 / 1023.0 * (33.0 + 10.0) / 10.0;  // one ADC count, as volts on the car's wire
+bool dimFitted = false;
+uint32_t dimSum = 0;
+uint16_t dimCount = 0;
+int dimMin = 1023, dimMax = 0;
 
 float filtOhm = -1;
 float goodPct = 0;
@@ -95,10 +110,34 @@ void sendStatus(float rawOhm) {
   sendFrame(3201, d);
 }
 
+// Called on every pass of the loop, so a pulsed wire averages out over many readings.
+void sampleDimmer() {
+  if (!dimFitted) return;
+  analogRead(DIM_PIN);                     // throw away the first reading after changing pins
+  for (int i = 0; i < 4; i++) {
+    int v = analogRead(DIM_PIN);
+    dimSum += v;
+    dimCount++;
+    if (v < dimMin) dimMin = v;
+    if (v > dimMax) dimMax = v;
+  }
+}
+
+void sendDimmer() {
+  float avg = dimCount ? (float)dimSum / dimCount : 0;
+  uint16_t a10 = avg * 10 + 0.5f, v100 = avg * DIM_VOLTS * 100 + 0.5f;
+  uint16_t spread = dimCount ? dimMax - dimMin : 0;
+  uint8_t d[8] = { (uint8_t)a10, (uint8_t)(a10 >> 8), (uint8_t)v100, (uint8_t)(v100 >> 8),
+                   (uint8_t)spread, (uint8_t)(spread >> 8), (uint8_t)(dimFitted ? 1 : 0), FORMAT_VERSION };
+  sendFrame(3202, d);
+  dimSum = 0; dimCount = 0; dimMin = 1023; dimMax = 0;
+}
+
 void setup() {
   Serial.begin(115200);
   analogReference(DEFAULT);
   for (int i = 0; i < LAMP_COUNT; i++) lamps[i].fitted = lampFitted(lamps[i].pin);
+  dimFitted = lampFitted(DIM_PIN);
 }
 
 void loop() {
@@ -108,6 +147,7 @@ void loop() {
   bool changed = false;
   for (int i = 0; i < LAMP_COUNT; i++) if (updateLamp(lamps[i])) changed = true;
   if (changed) sendStatus(ohm);
+  sampleDimmer();
 
   if (millis() - last < SEND_MS) return;
   last = millis();
@@ -127,4 +167,5 @@ void loop() {
                    (uint8_t)(lamps[LIGHTS_ON].lit ? 1 : 0), 0 };
   sendFrame(3200, d);
   sendStatus(ohm);
+  sendDimmer();
 }
