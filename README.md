@@ -4,7 +4,7 @@ A small Arduino reads the factory fuel sender and sends the fuel level to a Real
 
 The same guide with a wiring diagram, plus notes for other dashes, is at [gencoupeswaps.com](https://gencoupeswaps.com/guides/fuel-system#fuel-level).
 
-**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version adds turn signals, headlights, the dimmer wheel, a slower slosh filter and a fuel wire check. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The turn signal, headlight and dimmer pins and wire colors come from the 2010 factory wiring diagrams and have not been checked on a car. The full setup, driving with RealDash showing the level and symbols, has not been confirmed yet.
+**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version adds turn signals, headlights, the dimmer wheel, a slower slosh filter and a fuel wire check. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The dimmer pin was checked with a meter on a 2010 car. The turn signal and headlight pins and wire colors come from the 2010 factory wiring diagrams and have not been checked on a car. The full setup, driving with RealDash showing the level and symbols, has not been confirmed yet.
 
 ## What to buy
 
@@ -131,12 +131,12 @@ This reads the factory dash dimmer wheel. For now it only reports the wire's vol
 
 It uses the same two resistors: 33k from the car wire to A7, and 10k from A7 to GND.
 
-The wheel controls the ground side of the dash lights, so the wire should read near 0 V at full bright and more as it dims. This comes from the 2010 factory wiring diagram and has not been measured on a car. The wire only means something with the parking lights or headlights on, so wire the lights-on wire (pin 3) as well.
+The wheel controls the ground side of the dash lights, so the wire reads near 0 V at full bright and more as it dims. One 2010 car measured 0.05 V at full bright and about 10.4 V at full dim. The dim end can read higher with the engine running. The wire only means something with the parking lights or headlights on, so wire the lights-on wire (pin 3) as well.
 
 ### Check the dimmer wire with a meter before connecting
 
 1. With the cluster unplugged and the parking lights on, put the meter's black lead on bare metal and the red lead on pin 2.
-2. Roll the wheel from full bright to full dim. The voltage should change. If it does not, do not connect it.
+2. Roll the wheel from full bright to full dim. Expect about 0 V at full bright and about 10 V at full dim. If the voltage does not change, do not connect it.
 3. Disconnect the battery and wire the resistors, with the USB cable unplugged.
 4. Reconnect the battery, turn on the parking lights and roll the wheel again. If A7 goes over 5 V, do not plug in the USB cable.
 
