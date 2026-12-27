@@ -2,14 +2,15 @@
 // Board: Arduino Nano Every (Arduino IDE board name: "Arduino Nano Every")
 // Car: 2010 Hyundai Genesis Coupe (BK1). Any resistive sender works if you change OHM_FULL / OHM_EMPTY.
 // Fuel wiring: 5V -- 470 ohm resistor -- A0. Fuel signal wire -> A0. Fuel ground wire -> GND.
-// Turn signal wiring (optional): left wire -- 33k resistor -- A1, and A1 -- 10k resistor -- GND.
-//                                right wire -- 33k resistor -- A2, and A2 -- 10k resistor -- GND.
-// Headlight wiring (optional): high beam wire -- 33k resistor -- A3, and A3 -- 10k resistor -- GND.
-//                              lights-on wire -- 33k resistor -- A6, and A6 -- 10k resistor -- GND.
+// Turn signal wiring (optional): left wire -- 33k resistor -- D3, and D3 -- 10k resistor -- GND.
+//                                right wire -- 33k resistor -- D6, and D6 -- 10k resistor -- GND.
+// Headlight wiring (optional): high beam wire -- 33k resistor -- D8, and D8 -- 10k resistor -- GND.
+//                              lights-on wire -- 33k resistor -- D11, and D11 -- 10k resistor -- GND.
 //                              The lights-on wire is live with the parking lights or the headlights.
 // Dimmer wheel wiring (optional): dimmer wire -- 33k resistor -- A7, and A7 -- 10k resistor -- GND.
 //                              The wheel controls the ground side of the dash lights, so this wire should read near 0 V
 //                              at full bright and more as it dims. It means nothing while the lights are off.
+//         D3, D6, D8 and D11 are used because this board can also measure voltage on them. Other D pins won't work.
 //         The factory cluster must be unplugged. Never connect 12 V straight to any Arduino pin.
 //
 // Frame 3200, ten times a second: bytes 0-1 fuel % x10 (holds the last good level if the fuel wire fails),
@@ -37,12 +38,15 @@ const int LAMP_OFF = 200;      // about 4.2 V on the car's wire
 const unsigned long LAMP_MS = 15;  // a change must last this long to count
 const uint8_t FORMAT_VERSION = 1;
 
-struct Lamp { uint8_t pin; bool fitted; bool lit; unsigned long since; };
+// analogRead() on this board only knows A0 to A7: analogRead(3) quietly reads A3, not D3.
+// So the lamps are read straight from the chip's own channel for each pin.
+// D3 = PF5 = AIN15, D6 = PF4 = AIN14, D8 = PE3 = AIN11, D11 = PE0 = AIN8 (ATmega4809 data sheet and the board's pin file).
+struct Lamp { uint8_t pin; uint8_t channel; bool fitted; bool lit; unsigned long since; };
 enum { LEFT, RIGHT, HIGH_BEAM, LIGHTS_ON, LAMP_COUNT };
-Lamp lamps[LAMP_COUNT] = { {A1, false, false, 0}, {A2, false, false, 0}, {A3, false, false, 0}, {A6, false, false, 0} };
+Lamp lamps[LAMP_COUNT] = { {3, 15, false, false, 0}, {6, 14, false, false, 0}, {8, 11, false, false, 0}, {11, 8, false, false, 0} };
 
 // Dimmer wheel. Only the plain reading is sent: the screen decides what counts as bright and dim.
-const uint8_t DIM_PIN = A7;
+const uint8_t DIM_PIN = A7;                // PD5 = AIN5
 const float DIM_VOLTS = 5.0 / 1023.0 * (33.0 + 10.0) / 10.0;  // one ADC count, as volts on the car's wire
 bool dimFitted = false;
 uint32_t dimSum = 0;
@@ -64,17 +68,24 @@ float readOhms() {
   return R_PULL * adc / (1023.0 - adc);
 }
 
-int readLamp(uint8_t pin) {
-  analogRead(pin);                         // throw away the first reading after changing pins
-  return analogRead(pin);
+int readChannel(uint8_t channel) {
+  ADC0.MUXPOS = channel;
+  ADC0.COMMAND = ADC_STCONV_bm;
+  while (!(ADC0.INTFLAGS & ADC_RESRDY_bm)) {}
+  return ADC0.RES;                         // reading it also clears the ready flag
+}
+
+int readLamp(uint8_t channel) {
+  readChannel(channel);                    // throw away the first reading after changing pins
+  return readChannel(channel);
 }
 
 // With the pull-up on, a pin with its 10k resistor stays low and an empty pin goes to 5 V.
 // Empty pins are ignored, so a symbol stays off if its wire is not connected.
-bool lampFitted(uint8_t pin) {
+bool wireFitted(uint8_t pin, uint8_t channel) {
   pinMode(pin, INPUT_PULLUP);
   delay(20);
-  bool fitted = readLamp(pin) < 950;
+  bool fitted = readLamp(channel) < 950;
   pinMode(pin, INPUT);
   delay(20);
   return fitted;
@@ -83,7 +94,7 @@ bool lampFitted(uint8_t pin) {
 // Returns true when the lamp has just changed.
 bool updateLamp(Lamp &l) {
   if (!l.fitted) return false;
-  int v = readLamp(l.pin);
+  int v = readLamp(l.channel);
   bool now = l.lit ? (v > LAMP_OFF) : (v >= LAMP_ON);
   if (now == l.lit) { l.since = millis(); return false; }
   if (millis() - l.since < LAMP_MS) return false;
@@ -136,8 +147,8 @@ void sendDimmer() {
 void setup() {
   Serial.begin(115200);
   analogReference(DEFAULT);
-  for (int i = 0; i < LAMP_COUNT; i++) lamps[i].fitted = lampFitted(lamps[i].pin);
-  dimFitted = lampFitted(DIM_PIN);
+  for (int i = 0; i < LAMP_COUNT; i++) lamps[i].fitted = wireFitted(lamps[i].pin, lamps[i].channel);
+  dimFitted = wireFitted(DIM_PIN, 5);
 }
 
 void loop() {

@@ -59,19 +59,21 @@ These pins come from the 2010 shop manual and were checked on one 2010 car. A 20
 
 | Signal | Cluster plug | Wire color | Arduino terminal |
 | --- | --- | --- | --- |
-| Left | Connector A, the door-side plug, pin 2 | Green | A1 |
-| Right | Connector B, the 20-pin plug on the radio side, pin 6 (next to the white fuel wire) | Brown | A2 |
+| Left | Connector A, the door-side plug, pin 2 | Green | D3 |
+| Right | Connector B, the 20-pin plug on the radio side, pin 6 (next to the white fuel wire) | Brown | D6 |
+
+Use exactly these terminals. The program measures the voltage on them, and most of the other D terminals can't do that. Versions before December 27, 2026 used A1 and A2 here, and A3 and A6 for the headlights, so match the wiring to the program you load.
 
 Each wire needs two resistors to bring 12 V down to about 3 V:
 
 ```
-Left wire, plug A pin 2 ----[ 33k ]---+--- Arduino A1
+Left wire, plug A pin 2 ----[ 33k ]---+--- Arduino D3
                                       |
                                    [ 10k ]
                                       |
                                       +--- Arduino GND
 
-Right wire, plug B pin 6 ---[ 33k ]---+--- Arduino A2
+Right wire, plug B pin 6 ---[ 33k ]---+--- Arduino D6
                                       |
                                    [ 10k ]
                                       |
@@ -88,9 +90,9 @@ Only probe the two pins listed. Plug A also has constant 12 V, and plug B has ai
 2. Turn the key on and signal left. Only the left wire should pulse. Then check the right.
 3. If a wire stays at 12 V or never pulses, stop. Do not connect it.
 4. Disconnect the battery and wire the resistors, with the USB cable unplugged.
-5. Reconnect the battery and turn on the hazard lights. A1 and A2 should pulse to about 3 V. If either goes over 5 V, do not plug in the USB cable.
+5. Reconnect the battery and turn on the hazard lights. D3 and D6 should pulse to about 3 V. If either goes over 5 V, do not plug in the USB cable.
 
-If you leave A1 and A2 empty, the program ignores them and the arrows stay off.
+If you leave D3 and D6 empty, the program ignores them and the arrows stay off.
 
 ## Headlight wires (optional)
 
@@ -98,8 +100,8 @@ Both wires are in **Connector B, the 20-pin plug on the radio side**.
 
 | Signal | Pin | Wire color | Arduino terminal |
 | --- | --- | --- | --- |
-| High beam | 20 | Red with black stripe | A3 |
-| Lights on | 3 | Pink | A6 |
+| High beam | 20 | Red with black stripe | D8 |
+| Lights on | 3 | Pink | D11 |
 
 Each wire uses the same two resistors as a turn signal: 33k from the car wire to the Arduino terminal, and 10k from that terminal to GND.
 
@@ -117,9 +119,9 @@ Do not touch pins 9 and 10 (airbag warning light) with the meter.
 4. If the car has daytime running lights, check pin 20 again with the engine running and the headlights off. They share this wire, so it may show some voltage. The program counts anything above about 7.4 V as on.
 5. If a wire does not read as described, do not connect it.
 6. Disconnect the battery and wire the resistors, with the USB cable unplugged.
-7. Reconnect the battery and turn on the lights. A3 and A6 should each read about 3 V when lit. If either goes over 5 V, do not plug in the USB cable.
+7. Reconnect the battery and turn on the lights. D8 and D11 should each read about 3 V when lit. If either goes over 5 V, do not plug in the USB cable.
 
-If you leave A3 or A6 empty, that symbol stays off.
+If you leave D8 or D11 empty, that symbol stays off.
 
 ## Dimmer wheel wire (optional)
 
