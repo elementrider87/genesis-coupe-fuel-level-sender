@@ -4,7 +4,9 @@ A small Arduino reads the factory fuel sender and sends the fuel level to a Real
 
 The same guide with a wiring diagram, plus notes for other dashes, is at [gencoupeswaps.com](https://gencoupeswaps.com/guides/fuel-system#fuel-level).
 
-**Status:** an earlier version of this program has run on a real Arduino Nano Every and sent correct data over USB. This version adds turn signals, headlights, the dimmer wheel, a slower slosh filter and a fuel wire check. It was checked in a computer simulation, but it has not been compiled for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The dimmer pin was checked with a meter on a 2010 car. The turn signal and headlight pins and wire colors come from the 2010 factory wiring diagrams and have not been checked on a car. The full setup, driving with RealDash showing the level and symbols, has not been confirmed yet.
+**Status:** earlier versions of this program have run on a real Arduino Nano Every and sent data over USB, but with the voltage mistake described below, so their fuel level was wrong. This version fixes that. It was checked in a computer simulation, but it has not been compiled with the Arduino tools for the Nano Every or loaded onto a board yet. The fuel plug pins, wire colors and quarter-tank reading were checked on a 2010 car. The dimmer pin was checked with a meter on a 2010 car. The turn signal and headlight pins and wire colors come from the 2010 factory wiring diagrams and have not been checked on a car. The full setup, driving with RealDash showing the level and symbols, has not been confirmed yet.
+
+**If you loaded a version from before December 28, 2026, load this one.** The program works out the sender's ohms by comparing the voltage on A0 with the Arduino's 5 V. The older versions compared it with a 0.55 V reference inside the chip instead. A full tank showed about 14%, and from about 3/4 tank down the fuel wire looked disconnected. The turn signal, headlight and dimmer inputs did not work either. Only the program changed: the wiring, the resistors and the RealDash file are the same.
 
 ## What to buy
 

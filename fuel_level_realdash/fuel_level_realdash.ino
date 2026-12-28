@@ -146,7 +146,9 @@ void sendDimmer() {
 
 void setup() {
   Serial.begin(115200);
-  analogReference(DEFAULT);
+  // Measure against the board's 5 V, the same 5 V that feeds the 470 ohm resistor, so the ohms come out right.
+  // Don't use DEFAULT here: on the Nano Every that means the chip's 0.55 V reference, not 5 V.
+  analogReference(VDD);
   for (int i = 0; i < LAMP_COUNT; i++) lamps[i].fitted = wireFitted(lamps[i].pin, lamps[i].channel);
   dimFitted = wireFitted(DIM_PIN, 5);
 }
